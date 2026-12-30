@@ -20,7 +20,7 @@ export const createUnverifiedTrainSchema = z
     const rawNumber = data.train_number ?? data.trainNumber;
     if (!rawNumber || !rawNumber.trim()) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['train_number'],
         message: 'Train number is required',
       });
@@ -30,7 +30,7 @@ export const createUnverifiedTrainSchema = z
     const trimmedNumber = rawNumber.trim();
     if (trimmedNumber.length > 20) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['train_number'],
         message: 'Train number must not exceed 20 characters',
       });

@@ -152,7 +152,7 @@ export const useChat = (conversationId?: string, otherUserId?: string) => {
 
     if (!attachment) {
       const validation = messageSchema.safeParse({ text });
-      if (!validation.success) throw new Error(validation.error.errors[0].message);
+      if (!validation.success) throw new Error(validation.error.issues[0].message);
       validatedText = validation.data.text;
     } else if (validatedText.length > 2000) {
       throw new Error('Message must be less than 2000 characters');

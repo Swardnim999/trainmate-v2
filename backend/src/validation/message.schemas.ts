@@ -29,8 +29,8 @@ const DISALLOWED_MIME_TYPES = [
 export const sendMessageSchema = z
   .object({
     text: z.string().optional().default(''),
-    attachment_url: z.string().url().optional().nullable(),
-    attachmentUrl: z.string().url().optional().nullable(),
+    attachment_url: z.url().optional().nullable(),
+    attachmentUrl: z.url().optional().nullable(),
     attachment_type: z.string().optional().nullable(),
     attachmentType: z.string().optional().nullable(),
     attachment_name: z.string().max(255).optional().nullable(),
@@ -46,7 +46,7 @@ export const sendMessageSchema = z
 
     if (!url && trimmedText.length === 0) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['text'],
         message: 'Message text cannot be empty when no attachment is provided',
       });
@@ -55,7 +55,7 @@ export const sendMessageSchema = z
 
     if (trimmedText.length > 2000) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['text'],
         message: 'Message text must be at most 2000 characters',
       });
@@ -68,7 +68,7 @@ export const sendMessageSchema = z
           (!ALLOWED_MIME_TYPES.includes(type) && !type.startsWith('image/'))
         ) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             path: ['attachmentType'],
             message:
               'Unsupported attachment type. Allowed: Images (non-SVG), PDF, Word, Plain Text',
@@ -77,7 +77,7 @@ export const sendMessageSchema = z
       }
       if (size !== undefined && size !== null && size > MAX_ATTACHMENT_BYTES) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['attachmentSize'],
           message: 'Attachment size exceeds maximum limit of 10 MB',
         });
@@ -99,7 +99,7 @@ export const lastReadParamSchema = z.object({
 
 export const listMessagesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional().default(100),
-  before: z.string().datetime({ offset: true }).optional(),
+  before: z.iso.datetime({ offset: true }).optional(),
 });
 
 export type SendMessageInput = z.infer<typeof sendMessageSchema>;

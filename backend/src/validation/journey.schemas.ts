@@ -23,7 +23,7 @@ export const createJourneySchema = z
     college: z.string().max(200).optional().nullable(),
     gender: z
       .enum(['male', 'female', 'other', 'prefer_not_to_say', 'prefer-not-to-say', ''], {
-        errorMap: () => ({ message: 'Invalid gender value' }),
+        error: 'Invalid gender value',
       })
       .optional()
       .nullable(),
@@ -36,7 +36,7 @@ export const createJourneySchema = z
     const rawTrainNumber = data.train_number ?? data.trainNumber;
     if (!rawTrainNumber || !rawTrainNumber.trim()) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['train_number'],
         message: 'Train number is required',
       });
@@ -46,7 +46,7 @@ export const createJourneySchema = z
     const trimmedTrainNumber = rawTrainNumber.trim();
     if (!TRAIN_NUMBER_REGEX.test(trimmedTrainNumber)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['train_number'],
         message: 'Train number can only contain letters, numbers, spaces, and hyphens',
       });
@@ -55,7 +55,7 @@ export const createJourneySchema = z
 
     if (trimmedTrainNumber.length > 20) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['train_number'],
         message: 'Train number must not exceed 20 characters',
       });
@@ -65,7 +65,7 @@ export const createJourneySchema = z
     const rawTravelDate = data.travel_date ?? data.travelDate;
     if (!rawTravelDate || !rawTravelDate.trim()) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['travel_date'],
         message: 'Travel date is required',
       });
@@ -75,7 +75,7 @@ export const createJourneySchema = z
     const trimmedDate = rawTravelDate.trim().split('T')[0] ?? '';
     if (!DATE_REGEX.test(trimmedDate)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['travel_date'],
         message: 'Travel date must be in YYYY-MM-DD format',
       });
@@ -85,7 +85,7 @@ export const createJourneySchema = z
     const parsedDate = new Date(`${trimmedDate}T00:00:00.000Z`);
     if (isNaN(parsedDate.getTime())) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['travel_date'],
         message: 'Invalid travel date',
       });
@@ -109,7 +109,7 @@ export const createJourneySchema = z
 export type ValidatedCreateJourneyInput = z.infer<typeof createJourneySchema>;
 
 export const journeyIdParamSchema = z.object({
-  id: z.string().uuid({ message: 'Invalid journey ID UUID' }),
+  id: z.guid({ message: 'Invalid journey ID UUID' }),
 });
 
 export const companionParamsSchema = z.object({

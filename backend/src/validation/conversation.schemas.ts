@@ -38,7 +38,7 @@ export const createConversationSchema = z
     const parts = data.participants ?? data.participantIds;
     if (!parts || parts.length !== 2) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['participants'],
         message: 'Conversation must have exactly 2 participants',
       });
@@ -46,7 +46,7 @@ export const createConversationSchema = z
     }
     if (parts[0] === parts[1]) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['participants'],
         message: 'Participants must be distinct users',
       });
@@ -56,7 +56,7 @@ export const createConversationSchema = z
       const cleanDate = rawDate.split('T')[0] ?? '';
       if (!DATE_REGEX.test(cleanDate)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['travelDate'],
           message: 'travelDate must be formatted as YYYY-MM-DD',
         });

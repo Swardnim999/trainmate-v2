@@ -19,7 +19,7 @@ export const updateProfileSchema = z.object({
     .nullable(),
   gender: z
     .enum(['male', 'female', 'other', 'prefer_not_to_say', 'prefer-not-to-say', ''], {
-      errorMap: () => ({ message: 'Invalid gender' }),
+      error: 'Invalid gender',
     })
     .optional()
     .nullable(),
@@ -31,5 +31,5 @@ export const updateProfileSchema = z.object({
 });
 
 export const profileParamsSchema = z.object({
-  userId: z.string().uuid({ message: 'Invalid userId UUID' }),
+  userId: z.guid({ message: 'Invalid userId UUID' }),
 });

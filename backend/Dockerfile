@@ -29,6 +29,10 @@ COPY src ./src
 
 RUN npm run build
 
+# Strip development dependencies after building while preserving the generated
+# Prisma client under node_modules/.prisma and @prisma/client runtime engines.
+RUN npm prune --omit=dev
+
 # ---------- Runtime stage ----------
 FROM node:20-alpine AS runtime
 
@@ -39,10 +43,8 @@ ENV NODE_ENV=production
 
 USER node
 
-# Full node_modules on purpose: the generated Prisma client ships inside it,
-# and `--omit=dev` trips @prisma/client's postinstall chicken-and-egg. Image
-# size is not a concern for this dev-foundation stage; prune later in a
-# production-hardening pass.
+# Only production dependencies (plus generated Prisma client/engines) are copied
+# into the final runtime image; build/test/lint tooling is excluded.
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/package.json ./package.json

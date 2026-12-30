@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 import { env } from '../config/env.js';
 import { LOGIN_BLOCK_MS } from '../config/constants.js';
 import { AppError } from '../utils/errors.js';
@@ -98,7 +98,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   }
 
   if (err instanceof ZodError) {
-    sendError(res, 400, 'VALIDATION_ERROR', 'Invalid request data', err.flatten());
+    sendError(res, 400, 'VALIDATION_ERROR', 'Invalid request data', z.flattenError(err));
     return;
   }
 

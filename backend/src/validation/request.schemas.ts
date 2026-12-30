@@ -79,7 +79,7 @@ export const createRequestSchema = z
     const toId = data.toUserId ?? data.to_user_id;
     if (!toId) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['toUserId'],
         message: 'Recipient toUserId is required',
       });
@@ -88,7 +88,7 @@ export const createRequestSchema = z
     const rawDate = data.travelDate ?? data.travel_date;
     if (!rawDate) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['travelDate'],
         message: 'Travel date is required',
       });
@@ -98,7 +98,7 @@ export const createRequestSchema = z
     const cleanDate = rawDate.split('T')[0] ?? '';
     if (!DATE_REGEX.test(cleanDate)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['travelDate'],
         message: 'travelDate must be formatted as YYYY-MM-DD',
       });
@@ -126,7 +126,7 @@ export const createRequestSchema = z
  */
 export const updateRequestStatusSchema = z.object({
   status: z.enum(['accepted', 'rejected'], {
-    errorMap: () => ({ message: "Status must be either 'accepted' or 'rejected'" }),
+    error: "Status must be either 'accepted' or 'rejected'",
   }),
 });
 
