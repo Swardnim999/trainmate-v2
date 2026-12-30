@@ -2,6 +2,8 @@
 
 Find fellow train passengers travelling on the same train and date, request to connect, and open a private conversation after mutual acceptance.
 
+TrainMate v2 is powered by an independent **Express, TypeScript, Prisma, PostgreSQL, and Socket.IO** backend API serving a React/Vite single-page application.
+
 [Live frontend](https://trainmate-v2.vercel.app/) · [API liveness](https://trainmate-api.onrender.com/health) · [Deployment guide](deploy/runbooks/free-tier-deployment.md)
 
 The portfolio deployment uses free services. The managed database may be intentionally paused and Render may need time to wake up. The liveness endpoint only checks the API process. A hosted login and two-user demo require the database to be active.

@@ -38,3 +38,6 @@ dist-ssr
 # Playwright artifacts
 playwright-report/
 test-results/
+
+# Lovable legacy metadata
+.lovable/
