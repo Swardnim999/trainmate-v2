@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, Check, X, Inbox, Send, Train, Calendar, MapPin, User } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
-import { useRequests } from '@/hooks/useRequests';
+import { useRequests, Request } from '@/hooks/useRequests';
 import { useChat } from '@/hooks/useChat';
 import { EmptyState } from '@/components/EmptyState';
 import { SkeletonCard } from '@/components/SkeletonCard';
@@ -13,7 +13,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import dashboardBg from '@/assets/dashboard-bg.png';
 import { profilesApi } from '@/lib/api/profiles.api';
-import { CompanionRequest } from '@/lib/api/types';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,7 +63,7 @@ const Requests = () => {
     }
   }, [user, cleanupExpiredRequests]);
 
-  const handleAccept = async (request: CompanionRequest) => {
+  const handleAccept = async (request: Request) => {
     if (!user) return;
     
     setProcessingId(request.id);
@@ -94,7 +93,6 @@ const Requests = () => {
             otherUser: { 
               id: request.from_user_id, 
               name: request.from_name, 
-              email: request.from_email 
             },
             trainNumber: request.train_number,
             travelDate: request.travel_date

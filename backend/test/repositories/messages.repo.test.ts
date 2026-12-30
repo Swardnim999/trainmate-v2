@@ -52,17 +52,22 @@ describe('MessageRepository (Unit)', () => {
   });
 
   describe('findByConversationId', () => {
-    it('queries messages in conversation ordered by createdAt ASC', async () => {
-      mockPrisma.message.findMany.mockResolvedValue([mockMsg]);
+    it('queries newest messages and returns chronological order', async () => {
+      const newer = {
+        ...mockMsg,
+        id: 'newer',
+        createdAt: new Date('2026-08-24T13:00:00Z'),
+      };
+      mockPrisma.message.findMany.mockResolvedValue([newer, mockMsg]);
 
       const result = await repo.findByConversationId(mockMsg.conversationId, 50);
 
       expect(mockPrisma.message.findMany).toHaveBeenCalledWith({
         where: { conversationId: mockMsg.conversationId },
-        orderBy: [{ createdAt: 'asc' }],
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 50,
       });
-      expect(result).toEqual([mockMsg]);
+      expect(result).toEqual([mockMsg, newer]);
     });
 
     it('applies before cursor pagination filter', async () => {
@@ -76,7 +81,7 @@ describe('MessageRepository (Unit)', () => {
           conversationId: mockMsg.conversationId,
           createdAt: { lt: beforeDate },
         },
-        orderBy: [{ createdAt: 'asc' }],
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 50,
       });
     });

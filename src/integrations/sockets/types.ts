@@ -4,19 +4,24 @@
 
 import { Message, CompanionRequest } from '../../lib/api/types';
 
-export interface PresenceUser {
-  userId: string;
-  onlineAt: string;
-  user_id?: string;
-  user_name?: string;
-  name?: string;
-  avatar_url?: string;
+export interface PresenceSyncPayload {
+  conversationId: string;
+  users: Record<string, { online: boolean }>;
 }
 
+export interface PresenceJoinPayload {
+  conversationId: string;
+  userId: string;
+}
+
+export interface PresenceLeavePayload extends PresenceJoinPayload {
+  lastSeen: string;
+}
+
+// The server sends a typing pulse; inactivity clears it on the client.
 export interface TypingPayload {
   conversationId: string;
   userId: string;
-  isTyping: boolean;
 }
 
 export interface LastReadUpdatePayload {
@@ -40,9 +45,9 @@ export interface ServerToClientEvents {
   'message:new': (message: Message) => void;
   'last-read:update': (payload: LastReadUpdatePayload) => void;
   'conversation:updated': (payload: ConversationUpdatedPayload) => void;
-  'presence:sync': (users: PresenceUser[]) => void;
-  'presence:join': (user: PresenceUser) => void;
-  'presence:leave': (user: PresenceUser) => void;
+  'presence:sync': (payload: PresenceSyncPayload) => void;
+  'presence:join': (payload: PresenceJoinPayload) => void;
+  'presence:leave': (payload: PresenceLeavePayload) => void;
   typing: (payload: TypingPayload) => void;
   'request:new': (request: CompanionRequest) => void;
   'request:updated': (request: CompanionRequest) => void;
@@ -50,9 +55,7 @@ export interface ServerToClientEvents {
 }
 
 export interface ClientToServerEvents {
-  'join:conversation': (data: { conversationId: string }) => void;
+  'join:conversation': (data: { conversationId: string }, ack?: (result: { success: boolean; error?: string }) => void) => void;
   'leave:conversation': (data: { conversationId: string }) => void;
-  'presence:join': (data: { channel: string; metadata?: Record<string, unknown> }) => void;
-  'presence:leave': (data: { channel: string }) => void;
-  typing: (data: { conversationId: string; isTyping: boolean }) => void;
+  typing: (data: { conversationId: string }) => void;
 }

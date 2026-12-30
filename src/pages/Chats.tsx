@@ -9,6 +9,7 @@ import { useBlockedUsers } from '@/hooks/useBlockedUsers';
 import { SkeletonCard } from '@/components/SkeletonCard';
 import { EmptyState } from '@/components/EmptyState';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/hooks/use-toast';
 import dashboardBg from '@/assets/dashboard-bg.png';
 import { profilesApi } from '@/lib/api/profiles.api';
 

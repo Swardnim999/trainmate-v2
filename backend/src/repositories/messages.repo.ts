@@ -27,10 +27,14 @@ export class MessageRepository {
   }
 
   /**
-   * Retrieves message history for a conversation ordered chronologically (createdAt ASC).
+   * Retrieves the newest page and returns it in chronological order.
    * Optional pagination via `before` cursor and `limit`.
    */
-  findByConversationId(conversationId: string, limit = 100, before?: Date): Promise<Message[]> {
+  async findByConversationId(
+    conversationId: string,
+    limit = 100,
+    before?: Date,
+  ): Promise<Message[]> {
     const where: Prisma.MessageWhereInput = {
       conversationId,
     };
@@ -39,11 +43,12 @@ export class MessageRepository {
       where.createdAt = { lt: before };
     }
 
-    return this.db.message.findMany({
+    const rows = await this.db.message.findMany({
       where,
-      orderBy: [{ createdAt: 'asc' }],
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,
     });
+    return rows.reverse();
   }
 
   /**

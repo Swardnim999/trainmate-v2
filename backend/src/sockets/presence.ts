@@ -41,7 +41,8 @@ export class PresenceCoordinator {
     }
     const userMap = this.rooms.get(conversationId)!;
     const currentCount = userMap.get(userId) || 0;
-    userMap.set(userId, currentCount + 1);
+    const alreadyJoined = this.socketRooms.get(socketId)?.has(conversationId) ?? false;
+    if (!alreadyJoined) userMap.set(userId, currentCount + 1);
 
     if (!this.socketRooms.has(socketId)) {
       this.socketRooms.set(socketId, new Set());
@@ -62,7 +63,7 @@ export class PresenceCoordinator {
     socket.emit('presence:sync', syncPayload);
 
     // 2. If this was the user's first socket in the room, broadcast presence:join to the room
-    if (currentCount === 0) {
+    if (!alreadyJoined && currentCount === 0) {
       const joinPayload: PresenceJoinPayload = {
         conversationId,
         userId,
@@ -78,7 +79,9 @@ export class PresenceCoordinator {
     const userId = socket.user.id;
     const socketId = socket.id;
 
-    this.socketRooms.get(socketId)?.delete(conversationId);
+    const joinedRooms = this.socketRooms.get(socketId);
+    if (!joinedRooms?.delete(conversationId)) return;
+    if (joinedRooms.size === 0) this.socketRooms.delete(socketId);
 
     const userMap = this.rooms.get(conversationId);
     if (!userMap) return;

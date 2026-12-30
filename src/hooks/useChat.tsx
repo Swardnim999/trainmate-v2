@@ -25,34 +25,42 @@ export const useChat = (conversationId?: string, otherUserId?: string) => {
 
   // Messages for a specific conversation
   useEffect(() => {
+    setMessages([]);
     if (!conversationId || !user) return;
+    let cancelled = false;
+
+    const mergeMessages = (incoming: Message[]) => {
+      if (cancelled) return;
+      setMessages((prev) => {
+        const byId = new Map(prev.map((message) => [message.id, message]));
+        incoming.forEach((message) => byId.set(message.id, message));
+        return Array.from(byId.values()).sort((a, b) =>
+          Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id)
+        );
+      });
+    };
 
     const fetchMessages = async () => {
       try {
-        const data = await messagesApi.getMessages(conversationId);
-        setMessages(data || []);
+        mergeMessages(await messagesApi.getMessages(conversationId) || []);
       } catch (error) {
-        console.error('Error fetching messages:', error);
+        if (!cancelled) console.error('Error fetching messages:', error);
       }
     };
 
-    fetchMessages();
-
-    socketManager.joinConversation(conversationId);
-
     const unsubscribe = socketManager.onMessage((newMessage: Message) => {
       const msgConvId = newMessage.conversation_id || newMessage.conversationId;
-      if (msgConvId === conversationId) {
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === newMessage.id)) return prev;
-          return [...prev, newMessage];
-        });
-      }
+      if (msgConvId === conversationId) mergeMessages([newMessage]);
     });
 
+    // Catch up after the server acknowledges the room join, including reconnects.
+    const leave = socketManager.joinConversation(conversationId, fetchMessages);
+    fetchMessages();
+
     return () => {
+      cancelled = true;
       unsubscribe();
-      socketManager.leaveConversation(conversationId);
+      leave();
     };
   }, [conversationId, user]);
 
@@ -176,15 +184,15 @@ export const useChat = (conversationId?: string, otherUserId?: string) => {
     [user],
   );
 
-  const markAsRead = async (targetConvId: string) => {
+  const markAsRead = useCallback(async (targetConvId: string) => {
     if (!user) return;
     try {
       await messagesApi.markAsRead(targetConvId);
-      setUnreadCount((prev) => ({ ...prev, [targetConvId]: 0 }));
+      setUnreadCount((prev) => (prev[targetConvId] === 0 ? prev : { ...prev, [targetConvId]: 0 }));
     } catch (error) {
       console.error('Error marking conversation as read:', error);
     }
-  };
+  }, [user]);
 
   const createConversation = async (
     participantIds: string[],

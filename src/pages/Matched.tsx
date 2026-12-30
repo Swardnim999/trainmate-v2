@@ -150,6 +150,7 @@ const Matched = () => {
         toName: matchUserName,
         trainNumber: journeyData.trainNumber,
         travelDate: journeyData.travelDate,
+        travel_date: journeyData.travelDate,
         boardingStation: journeyData.boardingStation,
         destinationStation: journeyData.destinationStation,
       });

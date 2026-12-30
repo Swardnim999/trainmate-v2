@@ -1,4 +1,5 @@
 import { useState, useEffect, createContext, useContext } from 'react';
+import { socketManager } from '@/integrations/sockets/socket';
 import { authApi } from '@/lib/api/auth.api';
 import { User, AuthSession } from '@/lib/api/types';
 
@@ -23,6 +24,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const {
       data: { subscription },
     } = authApi.onAuthStateChange((_event, newSession) => {
+      if (!newSession) socketManager.disconnect();
       setSession(newSession);
       setUser(newSession?.user ?? null);
       setLoading(false);

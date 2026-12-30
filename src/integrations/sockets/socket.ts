@@ -7,7 +7,9 @@ import { getStoredSession } from '../../lib/api/client';
 import {
   ServerToClientEvents,
   ClientToServerEvents,
-  PresenceUser,
+  PresenceSyncPayload,
+  PresenceJoinPayload,
+  PresenceLeavePayload,
   TypingPayload,
   LastReadUpdatePayload,
   ConversationUpdatedPayload,
@@ -19,7 +21,8 @@ const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_U
 
 class SocketManager {
   private socket: Socket<ServerToClientEvents, ClientToServerEvents> | null = null;
-  private currentToken: string | null = null;
+  private currentUserId: string | null = null;
+  private readonly rooms = new Map<string, Set<() => void>>();
 
   connect(): Socket<ServerToClientEvents, ClientToServerEvents> | null {
     const session = getStoredSession();
@@ -30,17 +33,21 @@ class SocketManager {
       return null;
     }
 
-    if (this.socket && this.currentToken === token && this.socket.connected) {
+    if (this.socket && this.currentUserId === session?.user.id) {
+      if (!this.socket.active) this.socket.connect();
       return this.socket;
     }
 
     if (this.socket) {
-      this.socket.disconnect();
+      this.disconnect();
     }
 
-    this.currentToken = token;
+    this.currentUserId = session!.user.id;
     this.socket = io(SOCKET_URL, {
-      auth: { token },
+      auth: (callback) => {
+        const latest = getStoredSession();
+        callback({ token: latest && latest.user.id === this.currentUserId ? latest.access_token : null });
+      },
       transports: ['websocket', 'polling'],
       autoConnect: true,
       reconnection: true,
@@ -48,36 +55,51 @@ class SocketManager {
       reconnectionDelay: 1000,
     });
 
+    this.socket.on('connect', () => {
+      for (const conversationId of this.rooms.keys()) {
+        this.emitJoin(conversationId);
+      }
+    });
     return this.socket;
   }
 
   getSocket(): Socket<ServerToClientEvents, ClientToServerEvents> | null {
-    if (!this.socket || !this.socket.connected) {
-      return this.connect();
-    }
-    return this.socket;
+    return this.connect();
   }
 
   disconnect(): void {
-    if (this.socket) {
-      this.socket.disconnect();
-      this.socket = null;
-      this.currentToken = null;
-    }
+    this.socket?.disconnect();
+    this.socket = null;
+    this.currentUserId = null;
+    this.rooms.clear();
   }
 
-  joinConversation(conversationId: string): void {
+  private emitJoin(conversationId: string): void {
+    const listeners = this.rooms.get(conversationId);
+    this.socket?.emit('join:conversation', { conversationId }, (result) => {
+      if (result.success && this.rooms.get(conversationId) === listeners) {
+        listeners?.forEach((listener) => listener());
+      }
+    });
+  }
+
+  joinConversation(conversationId: string, onJoined: () => void = () => {}): () => void {
     const s = this.getSocket();
-    if (s) {
-      s.emit('join:conversation', { conversationId });
-    }
+    if (!s) return () => {};
+    const listeners = this.rooms.get(conversationId) ?? new Set<() => void>();
+    listeners.add(onJoined);
+    this.rooms.set(conversationId, listeners);
+    if (s.connected) this.emitJoin(conversationId);
+    return () => {
+      if (this.rooms.get(conversationId) !== listeners) return;
+      listeners.delete(onJoined);
+      if (listeners.size === 0) this.leaveConversation(conversationId);
+    };
   }
 
   leaveConversation(conversationId: string): void {
-    const s = this.getSocket();
-    if (s) {
-      s.emit('leave:conversation', { conversationId });
-    }
+    this.rooms.delete(conversationId);
+    if (this.socket?.connected) this.socket.emit('leave:conversation', { conversationId });
   }
 
   onMessage(handler: (message: Message) => void): () => void {
@@ -107,21 +129,7 @@ class SocketManager {
     };
   }
 
-  joinPresence(channel: string, metadata?: Record<string, unknown>): void {
-    const s = this.getSocket();
-    if (s) {
-      s.emit('presence:join', { channel, metadata });
-    }
-  }
-
-  leavePresence(channel: string): void {
-    const s = this.getSocket();
-    if (s) {
-      s.emit('presence:leave', { channel });
-    }
-  }
-
-  onPresenceSync(handler: (users: PresenceUser[]) => void): () => void {
+  onPresenceSync(handler: (payload: PresenceSyncPayload) => void): () => void {
     const s = this.getSocket();
     if (!s) return () => {};
     s.on('presence:sync', handler);
@@ -130,7 +138,7 @@ class SocketManager {
     };
   }
 
-  onPresenceJoin(handler: (user: PresenceUser) => void): () => void {
+  onPresenceJoin(handler: (payload: PresenceJoinPayload) => void): () => void {
     const s = this.getSocket();
     if (!s) return () => {};
     s.on('presence:join', handler);
@@ -139,7 +147,7 @@ class SocketManager {
     };
   }
 
-  onPresenceLeave(handler: (user: PresenceUser) => void): () => void {
+  onPresenceLeave(handler: (payload: PresenceLeavePayload) => void): () => void {
     const s = this.getSocket();
     if (!s) return () => {};
     s.on('presence:leave', handler);
@@ -148,10 +156,10 @@ class SocketManager {
     };
   }
 
-  sendTyping(conversationId: string, isTyping: boolean): void {
+  sendTyping(conversationId: string): void {
     const s = this.getSocket();
-    if (s) {
-      s.emit('typing', { conversationId, isTyping });
+    if (s?.connected) {
+      s.emit('typing', { conversationId });
     }
   }
 

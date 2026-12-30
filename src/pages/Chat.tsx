@@ -1,3 +1,4 @@
+import { MAX_INLINE_ATTACHMENT_BYTES } from '@/lib/api/messages.api';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
@@ -27,7 +28,7 @@ import {
 import { formatMessageTime, formatDateSeparator, isSameDay } from '@/lib/chatFormat';
 import dashboardBg from '@/assets/dashboard-bg.png';
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_FILE_BYTES = MAX_INLINE_ATTACHMENT_BYTES;
 const ALLOWED_FILE_TYPES = [
   'application/pdf',
   'application/msword',
@@ -141,7 +142,7 @@ const Chat = () => {
   const uploadAndAttach = async (file: File, kind: 'image' | 'file') => {
     if (!conversationId) return;
     if (file.size > MAX_FILE_BYTES) {
-      toast({ title: 'File too large', description: 'Maximum size is 10 MB.', variant: 'destructive' });
+      toast({ title: 'File too large', description: 'Maximum size is 700 KB.', variant: 'destructive' });
       return;
     }
     if (kind === 'file') {

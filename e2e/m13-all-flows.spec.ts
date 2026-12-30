@@ -3,15 +3,21 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { PrismaClient } from '../backend/node_modules/@prisma/client/index.js';
 
+const testDatabaseUrl = process.env.DATABASE_URL || 'postgresql://trainmate:trainmate_dev@localhost:5432/trainmate';
+const dbTarget = new URL(testDatabaseUrl);
+if (!['localhost', '127.0.0.1', '[::1]'].includes(dbTarget.hostname)) {
+  throw new Error('E2E tests modify test users and must target a disposable local database.');
+}
+
 const prisma = new PrismaClient({
   datasources: {
     db: {
-      url: process.env.DATABASE_URL || 'postgresql://trainmate:trainmate_dev@localhost:5432/trainmate',
+      url: testDatabaseUrl,
     },
   },
 });
 
-const SCREENSHOT_DIR = 'C:/Users/sward/.gemini/antigravity-ide/brain/0d8cf471-afff-4fdd-998a-7336121843ed/screenshots';
+const SCREENSHOT_DIR = path.resolve('test-results', 'm13-screenshots');
 
 if (!fs.existsSync(SCREENSHOT_DIR)) {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -284,21 +290,50 @@ test.describe.serial('Milestone 13 Canonical E2E Verification Suite (12 Flows)',
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'flow_09_user_b_chat_read.png'), fullPage: true });
   });
 
-  test('Flow 10: Presence / Online Status & Typing Indicators', async ({ page }) => {
-    await hydrateSession(page, userBSessionStr!);
-    await page.goto('/chats');
-    await expect(page.locator('text=My Chats').first()).toBeVisible();
+  test('Flow 10: Two-user presence, typing, live delivery and persistence', async ({ page, browser }) => {
+    // Independent contexts prevent one user's localStorage from replacing the other's.
+    const aliceContext = await browser.newContext({ baseURL: 'http://localhost:8080' });
+    try {
+      const alice = await aliceContext.newPage();
+      await hydrateSession(alice, userASessionStr!);
+      await hydrateSession(page, userBSessionStr!);
 
-    await page.waitForSelector('text=Alice Traveler', { timeout: 15000 });
-    await page.locator('text=Alice Traveler').first().click();
-    await page.waitForURL(/.*chat/, { timeout: 15000 });
+      await Promise.all([alice.goto('/chats'), page.goto('/chats')]);
+      await expect(alice.getByText('Bob Voyager').first()).toBeVisible({ timeout: 15000 });
+      await expect(page.getByText('Alice Traveler').first()).toBeVisible({ timeout: 15000 });
+      await Promise.all([
+        alice.getByText('Bob Voyager').first().click(),
+        page.getByText('Alice Traveler').first().click(),
+      ]);
 
-    // In open chat page, type in message input to trigger typing
-    await page.waitForSelector('input[placeholder*="message" i], textarea', { timeout: 15000 });
-    await page.fill('input[placeholder*="message" i], textarea', 'Hey Alice! Replying now...');
-    await page.waitForTimeout(500);
+      await expect(alice.getByText('Online', { exact: true })).toBeVisible({ timeout: 15000 });
+      await expect(page.getByText('Online', { exact: true })).toBeVisible({ timeout: 15000 });
 
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'flow_10_presence_and_typing.png'), fullPage: true });
+      const composer = page.getByPlaceholder('Type your message...');
+      const message = `Realtime regression ${timestamp}`;
+      await composer.fill(message);
+      const typing = alice.getByText(/is typing\.\.\./);
+      await expect(typing).toBeVisible();
+      await alice.screenshot({
+        path: path.join(SCREENSHOT_DIR, 'flow_10_peer_typing.png'),
+        fullPage: true,
+      });
+      await expect(typing).toBeHidden({ timeout: 6000 });
+
+      await composer.press('Enter');
+      const peerMessage = alice.getByText(message, { exact: true });
+      await expect(peerMessage).toHaveCount(1);
+      await expect(peerMessage).toBeVisible();
+      await alice.reload();
+      await expect(peerMessage).toHaveCount(1);
+      await expect(peerMessage).toBeVisible();
+      await alice.screenshot({
+        path: path.join(SCREENSHOT_DIR, 'flow_10_peer_message_persisted.png'),
+        fullPage: true,
+      });
+    } finally {
+      await aliceContext.close();
+    }
   });
 
   test('Flow 11: Profile View & Profile Update with Avatar Cache-Busting', async ({ page }) => {

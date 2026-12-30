@@ -5,6 +5,9 @@
 import { apiClient } from './client';
 import { Message, SendMessageInput } from './types';
 
+// Base64 adds ~33% overhead. Keep room for JSON, message text and metadata.
+export const MAX_INLINE_ATTACHMENT_BYTES = 700 * 1024;
+
 export const messagesApi = {
   async getMessages(conversationId: string, limit = 50, before?: string): Promise<Message[]> {
     const params = new URLSearchParams();
@@ -15,16 +18,17 @@ export const messagesApi = {
   },
 
   async sendMessage(conversationId: string, input: SendMessageInput): Promise<Message> {
-    return apiClient<Message>(`/conversations/${conversationId}/messages`, {
-      method: 'POST',
-      body: JSON.stringify({
-        text: input.text || '',
-        attachmentUrl: input.attachmentUrl || input.attachment_url,
-        attachmentType: input.attachmentType || input.attachment_type,
-        attachmentName: input.attachmentName || input.attachment_name,
-        attachmentSize: input.attachmentSize !== undefined ? input.attachmentSize : input.attachment_size,
-      }),
+    const body = JSON.stringify({
+      text: input.text || '',
+      attachmentUrl: input.attachmentUrl || input.attachment_url,
+      attachmentType: input.attachmentType || input.attachment_type,
+      attachmentName: input.attachmentName || input.attachment_name,
+      attachmentSize: input.attachmentSize !== undefined ? input.attachmentSize : input.attachment_size,
     });
+    if (new TextEncoder().encode(body).length > 1024 * 1024) {
+      throw new Error('Message is too large for the API. Choose a smaller attachment.');
+    }
+    return apiClient<Message>(`/conversations/${conversationId}/messages`, { method: 'POST', body });
   },
 
   async getUnreadCount(conversationId: string): Promise<number> {
@@ -53,6 +57,9 @@ export const messagesApi = {
     name: string;
     size: number;
   }> {
+    if (file.size > MAX_INLINE_ATTACHMENT_BYTES) {
+      throw new Error('Maximum file size is 700 KB for inline attachments.');
+    }
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {

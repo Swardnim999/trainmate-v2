@@ -103,6 +103,20 @@ describe('PresenceCoordinator (Unit)', () => {
     );
   });
 
+  it('ignores duplicate join and leave accounting for the same socket', () => {
+    const socket = {
+      id: 'socket-duplicate',
+      user: { id: user1, email: 'alex@example.com' },
+      emit: vi.fn(),
+    } as unknown as AuthenticatedSocket;
+    presence.handleJoin(socket, convId);
+    presence.handleJoin(socket, convId);
+    presence.handleLeave(socket, convId);
+    presence.handleLeave(socket, convId);
+    expect(presence.getOnlineUsers(convId)).toEqual([]);
+    expect(mockRoomEmitter.emit).toHaveBeenCalledTimes(2);
+  });
+
   it('handleDisconnect cleans up all rooms for disconnecting socket', () => {
     const socket = {
       id: 'socket-disc',
